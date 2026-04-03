@@ -1,0 +1,126 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ club.name }} - 社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <ul class="navbar-nav">
+                <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                {% if session.user_role == 'admin' %}
+                    <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                {% endif %}
+                <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <div class="card-header"> {{ club.name }}</div>
+            
+            <div style="margin-bottom: 2rem;">
+                <div class="d-flex" style="gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
+                    <span class="badge badge-primary">{{ club.category or '综合类' }}</span>
+                    <span class="badge badge-success"> {{ club.member_count }} 名成员</span>
+                    <span class="badge badge-warning"> 成立于 {{ club.created_at.strftime('%Y-%m-%d') }}</span>
+                </div>
+                <h3 style="margin-bottom:1rem;">社团介绍</h3>
+                <p style="line-height:1.8; color:#4b5563;">{{ club.description or '暂无介绍' }}</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"> 社团成员</div>
+            {% if members %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>角色</th>
+                        <th>加入时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                    {% set user = None %}
+                    {% for u in member %}
+                        {% if u.id == member.user_id %}
+                            {% set user = u %}
+                        {% endif %}
+                    {% endfor %}
+                    <tr>
+                        <td>{{ member.user_id }}</td>
+                        <td>
+                            {% if member.role == 'president' %}
+                                <span class="badge badge-danger">社长</span>
+                            {% elif member.role == 'vice_president' %}
+                                <span class="badge badge-warning">副社长</span>
+                            {% elif member.role == 'secretary' %}
+                                <span class="badge badge-primary">秘书</span>
+                            {% else %}
+                                <span class="badge badge-secondary">成员</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ member.joined_at.strftime('%Y-%m-%d') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="text-align:center; color:#666; padding:2rem;">暂无成员信息</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header"> 社团活动</div>
+            {% if activities %}
+            <div class="grid grid-2">
+                {% for activity in activities %}
+                <div class="notification-item">
+                    <div class="notification-title">{{ activity.title }}</div>
+                    <div class="notification-meta">
+                         {{ activity.location or '待定' }} | 
+                         {{ activity.start_time.strftime('%Y-%m-%d %H:%M') if activity.start_time else '时间待定' }}
+                    </div>
+                    <p style="margin-top:0.75rem;">{{ activity.description[:100] or '暂无描述' }}{% if activity.description and activity.description|length > 100 %}...{% endif %}</p>
+                    <div class="mt-2">
+                        <span class="badge badge-{% if activity.status == 'planned' %}primary{% elif activity.status == 'ongoing' %}warning{% elif activity.status == 'completed' %}success{% else %}danger{% endif %}">
+                            {% if activity.status == 'planned' %}计划中{% elif activity.status == 'ongoing' %}进行中{% elif activity.status == 'completed' %}已完成{% else %}已取消{% endif %}
+                        </span>
+                        {% if activity.max_participants %}
+                        <span class="badge badge-secondary" style="margin-left:0.5rem;">
+                            {{ activity.current_participants }}/{{ activity.max_participants }} 人已报名
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="text-align:center; color:#666; padding:2rem;">暂无活动</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

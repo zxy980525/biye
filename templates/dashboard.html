@@ -1,0 +1,105 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>控制台 - 社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <ul class="navbar-nav">
+                <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                {% if session.user_role == 'admin' %}
+                    <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                {% endif %}
+                <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <div class="card-header"> 欢迎，{{ session.real_name or session.username }}</div>
+            
+            {% if role == 'admin' %}
+                <div class="grid grid-2">
+                    <div class="stat-card">
+                        <h3>{{ user_count }}</h3>
+                        <p>注册用户</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>{{ club_count }}</h3>
+                        <p>社团数量</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h3 style="margin-bottom: 1rem;">快速操作</h3>
+                    <div class="d-flex">
+                        <a href="{{ url_for('student_list') }}" class="btn btn-primary">管理学生</a>
+                        <a href="{{ url_for('club_list') }}" class="btn btn-secondary">查看社团</a>
+                        <a href="{{ url_for('notification_list') }}" class="btn btn-success">发布通知</a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="mt-4">
+                    <h3 style="margin-bottom: 1rem;">我加入的社团</h3>
+                    {% if user_clubs %}
+                        <div class="grid grid-3">
+                            {% for club in user_clubs %}
+                                <div class="club-card" onclick="window.location.href='{{ url_for('club_detail', id=club.id) }}'">
+                                    <div class="club-card-header"></div>
+                                    <div class="club-card-body">
+                                        <h4 class="club-card-title">{{ club.name }}</h4>
+                                        <p class="club-card-desc">{{ club.description[:50] }}...</p>
+                                        <span class="badge badge-primary">{{ club.category or '综合类' }}</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p style="color: #666;">您还未加入任何社团。</p>
+                        <a href="{{ url_for('club_list') }}" class="btn btn-primary mt-2">浏览社团</a>
+                    {% endif %}
+                </div>
+
+                {% if notifications %}
+                    <div class="mt-4">
+                        <h3 style="margin-bottom: 1rem;">最新通知</h3>
+                        {% for notification in notifications %}
+                            <div class="notification-item {% if notification.is_pinned %}pinned{% endif %}">
+                                <div class="notification-title">
+                                    {% if notification.is_pinned %} {% endif %}{{ notification.title }}
+                                </div>
+                                <div class="notification-meta">
+                                    {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }} | 
+                                    <span class="badge badge-primary">{{ notification.type }}</span>
+                                </div>
+                                <p>{{ notification.content[:100] }}...</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,133 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生管理 - 社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <ul class="navbar-nav">
+                <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <div class="card-header d-flex justify-between">
+                <span> 学生管理</span>
+                <button class="btn btn-primary" onclick="document.getElementById('addModal').style.display='block'">+ 添加学生</button>
+            </div>
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>学号</th>
+                        <th>用户名</th>
+                        <th>姓名</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students.items %}
+                    <tr>
+                        <td>{{ student.student_id or '-' }}</td>
+                        <td>{{ student.username }}</td>
+                        <td>{{ student.real_name or '-' }}</td>
+                        <td>{{ student.email or '-' }}</td>
+                        <td>
+                            {% if student.role == 'manager' %}
+                                <span class="badge badge-warning">社团负责人</span>
+                            {% else %}
+                                <span class="badge badge-primary">普通成员</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('delete_student', id=student.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('确定要删除此学生吗？')">删除</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if students.pages > 1 %}
+            <div class="mt-3 d-flex" style="gap: 0.5rem; flex-wrap: wrap;">
+                {% for page_num in students.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num == students.page %}
+                            <span class="btn btn-primary">{{ page_num }}</span>
+                        {% else %}
+                            <a href="{{ url_for('student_list', page=page_num) }}" class="btn btn-secondary">{{ page_num }}</a>
+                        {% endif %}
+                    {% else %}
+                        <span>...</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="addModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999;">
+        <div style="background:white; max-width:500px; margin:100px auto; padding:2rem; border-radius:12px;">
+            <h2 style="margin-bottom:1.5rem;">添加学生</h2>
+            <form method="POST" action="{{ url_for('add_student') }}">
+                <div class="form-group">
+                    <label>用户名 *</label>
+                    <input type="text" name="username" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>密码 *</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" name="real_name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>学号</label>
+                    <input type="text" name="student_id" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" name="email" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>角色</label>
+                    <select name="role" class="form-control">
+                        <option value="member">普通成员</option>
+                        <option value="manager">社团负责人</option>
+                    </select>
+                </div>
+                <div class="d-flex" style="gap:1rem; margin-top:1.5rem;">
+                    <button type="submit" class="btn btn-primary">添加</button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('addModal').style.display='none'">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

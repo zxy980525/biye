@@ -1,0 +1,62 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社团列表 - 社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <ul class="navbar-nav">
+                <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                {% if session.user_role == 'admin' %}
+                    <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                {% endif %}
+                <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <div class="card-header"> 社团列表</div>
+            
+            <div class="grid grid-3">
+                {% for club in clubs %}
+                <div class="club-card" onclick="window.location.href='{{ url_for('club_detail', id=club.id) }}'">
+                    <div class="club-card-header"></div>
+                    <div class="club-card-body">
+                        <h4 class="club-card-title">{{ club.name }}</h4>
+                        <p class="club-card-desc">{{ club.description[:80] }}{% if club.description and club.description|length > 80 %}...{% endif %}</p>
+                        <div class="d-flex" style="gap:0.5rem; flex-wrap:wrap;">
+                            <span class="badge badge-primary">{{ club.category or '综合类' }}</span>
+                            <span class="badge badge-success"> {{ club.member_count }} 成员</span>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <p style="grid-column: 1/-1; text-align: center; color: #666; padding: 3rem;">暂无社团</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

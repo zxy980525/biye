@@ -1,0 +1,71 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <ul class="navbar-nav">
+                {% if session.user_id %}
+                    <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                    <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                    <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                    {% if session.user_role == 'admin' %}
+                        <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                    {% endif %}
+                    <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
+                    <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('index') }}">首页</a></li>
+                    <li><a href="{{ url_for('login') }}" class="nav-btn">登录</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="hero">
+            <h1> 欢迎来到社团管理系统</h1>
+            <p>管理社团活动、发布通知、连接志同道合的伙伴</p>
+            {% if not session.user_id %}
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">立即登录</a>
+            {% else %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">进入控制台</a>
+            {% endif %}
+        </div>
+
+        <div class="grid grid-3">
+            <div class="card">
+                <div class="club-card-header"></div>
+                <div class="club-card-body">
+                    <h3 class="club-card-title">社团通知</h3>
+                    <p class="club-card-desc">及时获取社团最新动态和活动信息，不错过任何精彩时刻。</p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="club-card-header"></div>
+                <div class="club-card-body">
+                    <h3 class="club-card-title">成员管理</h3>
+                    <p class="club-card-desc">轻松管理社团成员，分配角色，跟踪参与情况。</p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="club-card-header"></div>
+                <div class="club-card-body">
+                    <h3 class="club-card-title">活动组织</h3>
+                    <p class="club-card-desc">发布活动、在线报名、签到管理，让活动组织更简单。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

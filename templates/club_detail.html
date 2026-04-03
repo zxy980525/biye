@@ -33,7 +33,29 @@
         {% endwith %}
 
         <div class="card">
-            <div class="card-header"> {{ club.name }}</div>
+            <div class="card-header d-flex justify-between">
+                <span> {{ club.name }}</span>
+                <div class="d-flex" style="gap: 0.5rem;">
+                    {% set is_member = false %}
+                    {% set member_role = '' %}
+                    {% for m in members %}
+                        {% if m.user_id == session.user_id and m.is_active %}
+                            {% set is_member = true %}
+                            {% set member_role = m.role %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if is_member %}
+                        {% if member_role != 'president' %}
+                            <a href="{{ url_for('quit_club', id=club.id) }}" class="btn btn-secondary btn-sm" onclick="return confirm('确定要退出这个社团吗？')">退出社团</a>
+                        {% else %}
+                            <span class="badge badge-danger" style="padding: 0.5rem 1rem;"> 社长</span>
+                        {% endif %}
+                    {% else %}
+                        <a href="{{ url_for('join_club', id=club.id) }}" class="btn btn-success btn-sm"> 加入社团</a>
+                    {% endif %}
+                </div>
+            </div>
             
             <div style="margin-bottom: 2rem;">
                 <div class="d-flex" style="gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
@@ -47,7 +69,10 @@
         </div>
 
         <div class="card">
-            <div class="card-header"> 社团成员</div>
+            <div class="card-header d-flex justify-between">
+                <span> 社团成员</span>
+                <span class="badge badge-primary">{{ members|length }} 人</span>
+            </div>
             {% if members %}
             <table class="table">
                 <thead>
@@ -59,17 +84,11 @@
                 </thead>
                 <tbody>
                     {% for member in members %}
-                    {% set user = None %}
-                    {% for u in member %}
-                        {% if u.id == member.user_id %}
-                            {% set user = u %}
-                        {% endif %}
-                    {% endfor %}
                     <tr>
                         <td>{{ member.user_id }}</td>
                         <td>
                             {% if member.role == 'president' %}
-                                <span class="badge badge-danger">社长</span>
+                                <span class="badge badge-danger"> 社长</span>
                             {% elif member.role == 'vice_president' %}
                                 <span class="badge badge-warning">副社长</span>
                             {% elif member.role == 'secretary' %}

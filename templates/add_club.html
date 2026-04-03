@@ -1,0 +1,90 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建社团 - 社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <ul class="navbar-nav">
+                <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                {% if session.user_role == 'admin' %}
+                    <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                {% endif %}
+                <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card" style="max-width: 700px; margin: 0 auto;">
+            <div class="card-header"> 创建新社团</div>
+            
+            <form method="POST" action="{{ url_for('add_club') }}">
+                <div class="form-group">
+                    <label for="name">社团名称 *</label>
+                    <input type="text" id="name" name="name" class="form-control" required placeholder="例如：计算机协会、篮球社等">
+                </div>
+
+                <div class="form-group">
+                    <label for="category">社团类别</label>
+                    <select id="category" name="category" class="form-control">
+                        <option value="学术科技">学术科技</option>
+                        <option value="文化艺术">文化艺术</option>
+                        <option value="体育运动">体育运动</option>
+                        <option value="公益志愿">公益志愿</option>
+                        <option value="兴趣爱好">兴趣爱好</option>
+                        <option value="综合类">综合类</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">社团介绍</label>
+                    <textarea id="description" name="description" class="form-control" rows="6" placeholder="请简单介绍社团的宗旨、活动内容等..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="agreement" required> 
+                        我承诺遵守学校社团管理规定，合法合规开展社团活动
+                    </label>
+                </div>
+
+                <div class="d-flex" style="gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary"> 创建社团</button>
+                    <a href="{{ url_for('club_list') }}" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+
+            <div style="margin-top: 2rem; padding: 1rem; background: #f0f9ff; border-radius: 8px; border-left: 4px solid #06b6d4;">
+                <h4 style="margin-bottom: 0.5rem; color: #0369a1;"> 温馨提示</h4>
+                <ul style="margin: 0.5rem 0 0 1.5rem; color: #0c4a6e; line-height: 1.8;">
+                    <li>创建社团后，您将自动成为该社团的社长</li>
+                    <li>作为社长，您可以管理社团成员、发布通知和组织活动</li>
+                    <li>请确保社团名称和介绍真实有效</li>
+                    <li>社团活动需遵守学校相关规定</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

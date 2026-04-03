@@ -56,8 +56,9 @@
                     </div>
                 </div>
             {% else %}
+                <!-- 我加入的社团 -->
                 <div class="mt-4">
-                    <h3 style="margin-bottom: 1rem;">我加入的社团</h3>
+                    <h3 style="margin-bottom: 1rem;"> 我加入的社团</h3>
                     {% if user_clubs %}
                         <div class="grid grid-3">
                             {% for club in user_clubs %}
@@ -72,14 +73,17 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <p style="color: #666;">您还未加入任何社团。</p>
-                        <a href="{{ url_for('club_list') }}" class="btn btn-primary mt-2">浏览社团</a>
+                        <p style="color: #666; padding: 2rem; text-align: center;">你还未加入任何社团。</p>
+                        <div class="text-center mt-3">
+                            <a href="{{ url_for('club_list') }}" class="btn btn-primary">浏览社团</a>
+                        </div>
                     {% endif %}
                 </div>
 
+                <!-- 最新通知 -->
                 {% if notifications %}
                     <div class="mt-4">
-                        <h3 style="margin-bottom: 1rem;">最新通知</h3>
+                        <h3 style="margin-bottom: 1rem;"> 最新通知</h3>
                         {% for notification in notifications %}
                             <div class="notification-item {% if notification.is_pinned %}pinned{% endif %}">
                                 <div class="notification-title">

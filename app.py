@@ -260,6 +260,53 @@ def club_list():
     clubs = Club.query.filter_by(is_active=True).all()
     return render_template('clubs.html', clubs=clubs)
 
+
+@app.route('/clubs/add', methods=['GET', 'POST'])
+@login_required
+def add_club():
+    if request.method == 'POST':
+        name = request.form.get('name')
+        description = request.form.get('description')
+        category = request.form.get('category')
+        
+        if not name:
+            flash('社团名称不能为空', 'error')
+            return redirect(url_for('club_list'))
+        
+        new_club = Club(
+            name=name,
+            description=description,
+            category=category,
+            founder_id=session['user_id'],
+            member_count=1
+        )
+        
+        db.session.add(new_club)
+        db.session.commit()
+        
+        # 自动将创建者添加为社长
+        founder_member = ClubMember(
+            club_id=new_club.id,
+            user_id=session['user_id'],
+            role='president'
+        )
+        db.session.add(founder_member)
+        db.session.commit()
+        
+        flash('社团创建成功！', 'success')
+        return redirect(url_for('club_list'))
+    
+    return render_template('add_club.html')
+
+@app.route('/clubs/delete/<int:id>')
+@admin_required
+def delete_club(id):
+    club = Club.query.get_or_404(id)
+    club.is_active = False
+    db.session.commit()
+    flash('社团已删除', 'success')
+    return redirect(url_for('club_list'))
+
 @app.route('/clubs/<int:id>')
 @login_required
 def club_detail(id):
@@ -268,7 +315,68 @@ def club_detail(id):
     activities = Activity.query.filter_by(club_id=id, is_active=True).order_by(Activity.start_time.desc()).all()
     return render_template('club_detail.html', club=club, members=members, activities=activities)
 
+@app.route('/clubs/join/<int:id>')
+@login_required
+def join_club(id):
+    '''学生加入社团'''
+    club = Club.query.get_or_404(id)
+    user_id = session['user_id']
+    
+    # 检查是否已经是成员
+    existing_member = ClubMember.query.filter_by(club_id=id, user_id=user_id, is_active=True).first()
+    if existing_member:
+        flash('你已经是该社团成员了', 'warning')
+        return redirect(url_for('club_detail', id=id))
+    
+    # 添加成员关系
+    new_member = ClubMember(
+        club_id=id,
+        user_id=user_id,
+        role='member'
+    )
+    db.session.add(new_member)
+    
+    # 更新社团成员数
+    club.member_count += 1
+    
+    db.session.commit()
+    flash(f'成功加入{club.name}！', 'success')
+    return redirect(url_for('club_detail', id=id))
+
+@app.route('/clubs/quit/<int:id>')
+@login_required
+def quit_club(id):
+    '''退出社团'''
+    club = Club.query.get_or_404(id)
+    user_id = session['user_id']
+    
+    # 查找成员关系
+    member = ClubMember.query.filter_by(club_id=id, user_id=user_id, is_active=True).first()
+    if member:
+        # 如果是社长，不允许退出（需要先转让）
+        if member.role == 'president':
+            flash('社长不能退出社团，请先转让社长职位', 'error')
+            return redirect(url_for('club_detail', id=id))
+        
+        member.is_active = False
+        club.member_count -= 1
+        db.session.commit()
+        flash(f'已退出{club.name}', 'info')
+    
+    return redirect(url_for('club_detail', id=id))
+
+@app.route('/clubs/<int:id>/members')
+@login_required
+def club_members(id):
+    '''查看社团成员列表'''
+    club = Club.query.get_or_404(id)
+    members = ClubMember.query.filter_by(club_id=id, is_active=True).all()
+    return render_template('club_members.html', club=club, members=members)
+
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
     app.run(debug=True, host='0.0.0.0', port=5000)
+
+

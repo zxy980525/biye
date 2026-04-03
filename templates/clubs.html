@@ -33,8 +33,11 @@
         {% endwith %}
 
         <div class="card">
-            <div class="card-header"> 社团列表</div>
-            
+            <div class="card-header d-flex justify-between">
+                <span> 社团列表</span>
+                <a href="{{ url_for('add_club') }}" class="btn btn-primary"> 创建新社团</a>
+            </div>
+
             <div class="grid grid-3">
                 {% for club in clubs %}
                 <div class="club-card" onclick="window.location.href='{{ url_for('club_detail', id=club.id) }}'">
@@ -49,7 +52,7 @@
                     </div>
                 </div>
                 {% else %}
-                <p style="grid-column: 1/-1; text-align: center; color: #666; padding: 3rem;">暂无社团</p>
+                <p style="grid-column: 1/-1; text-align: center; color: #666; padding: 3rem;">暂无社团，快来创建第一个社团吧！</p>
                 {% endfor %}
             </div>
         </div>

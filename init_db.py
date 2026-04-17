@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 数据库初始化脚本 (SQLite 版本)
 自动创建数据库表和初始数据
@@ -48,7 +48,8 @@ def init_database():
                 description='专注于计算机技术学习与交流的社团',
                 category='学术科技',
                 founder_id=1,
-                member_count=1
+                member_count=1,
+                status='approved'  # 设置为已批准状态
             )
             db.session.add(new_club)
             db.session.commit()
@@ -57,7 +58,8 @@ def init_database():
             member = ClubMember(
                 club_id=new_club.id,
                 user_id=1,
-                role='president'
+                role='president',
+                status='approved'  # 设置为已批准状态
             )
             db.session.add(member)
             db.session.commit()

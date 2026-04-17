@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -14,6 +14,7 @@
                 <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
                 <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
                 <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                 {% if session.user_role == 'admin' %}
                     <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
                 {% endif %}

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社团成员 - 社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <ul class="navbar-nav">
+                <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                {% if session.user_role == 'admin' %}
+                    <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                {% endif %}
+                <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% set member_role = '' %}
+        {% for m in members %}
+            {% if m.user_id == session.user_id and m.is_active %}
+                {% set member_role = m.role %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="card">
+            <div class="card-header d-flex justify-between">
+                <span> {{ club.name }} - 成员列表</span>
+                <a href="{{ url_for('club_detail', id=club.id) }}" class="btn btn-secondary">返回社团详情</a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>姓名</th>
+                            <th>学号</th>
+                            <th>角色</th>
+                            <th>加入时间</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in members %}
+                        <tr>
+                            <td>{{ member.user.real_name or member.user.username }}</td>
+                            <td>{{ member.user.student_id or 'N/A' }}</td>
+                            <td>{{ member.role | replace('president', '社长') | replace('vice_president', '副社长') | replace('secretary', '秘书长') | replace('member', '成员') }}</td>
+                            <td>{{ member.joined_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                {% if member.status == 'pending' %}
+                                    <span class="badge badge-warning">待审批</span>
+                                {% elif member.status == 'approved' %}
+                                    <span class="badge badge-success">已批准</span>
+                                {% elif member.status == 'rejected' %}
+                                    <span class="badge badge-danger">已拒绝</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if member.status == 'pending' %}
+                                    <a href="{{ url_for('approve_member', id=member.id) }}" class="btn btn-sm btn-success">批准</a>
+                                    <a href="{{ url_for('reject_member', id=member.id) }}" class="btn btn-sm btn-danger">拒绝</a>
+                                {% else %}
+                                    {% if session.user_role == 'admin' or (member_role == 'president' and member.role != 'president') %}
+                                        <a href="{{ url_for('remove_member', id=member.id) }}" class="btn btn-sm btn-danger" onclick="return confirm('确定要移除该成员吗？')">移除</a>
+                                    {% endif %}
+                                    {% if member_role == 'president' and member.role != 'president' %}
+                                        <a href="{{ url_for('transfer_president', club_id=club.id, user_id=member.user_id) }}" class="btn btn-sm btn-warning" onclick="return confirm('确定要将社长职位转让给该成员吗？')">转让社长</a>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: #666;">暂无成员</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

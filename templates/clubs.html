@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -14,6 +14,7 @@
                 <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
                 <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
                 <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                 {% if session.user_role == 'admin' %}
                     <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
                 {% endif %}
@@ -39,20 +40,39 @@
             </div>
 
             <div class="grid grid-3">
+                <div style="grid-column: 1/-1; margin-bottom: 1rem;">
+                    <p style="font-size: 1.2rem; font-weight: 500; color: var(--gray-700);">社团数量: {{ clubs|length }}</p>
+                </div>
                 {% for club in clubs %}
-                <div class="club-card" onclick="window.location.href='{{ url_for('club_detail', id=club.id) }}'">
-                    <div class="club-card-header"></div>
-                    <div class="club-card-body">
-                        <h4 class="club-card-title">{{ club.name }}</h4>
-                        <p class="club-card-desc">{{ club.description[:80] }}{% if club.description and club.description|length > 80 %}...{% endif %}</p>
-                        <div class="d-flex" style="gap:0.5rem; flex-wrap:wrap;">
+                <div class="club-card" style="transition: all 0.3s ease; cursor: pointer;">
+                    <div class="club-card-header" style="height: 120px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); border-radius: var(--radius-lg) var(--radius-lg) 0 0;"></div>
+                    <div class="club-card-body" style="padding: 1.5rem;">
+                        <h4 class="club-card-title" style="font-size: 1.25rem; font-weight: bold; margin-bottom: 0.75rem; color: var(--dark-color);">{{ club.name }}</h4>
+                        <p class="club-card-desc" style="color: var(--gray-600); margin-bottom: 1rem; line-height: 1.6;">{{ club.description[:80] }}{% if club.description and club.description|length > 80 %}...{% endif %}</p>
+                        <div class="d-flex" style="gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
                             <span class="badge badge-primary">{{ club.category or '综合类' }}</span>
                             <span class="badge badge-success"> {{ club.member_count }} 成员</span>
+                            {% if club.status == 'pending' %}
+                                <span class="badge badge-warning">待审批</span>
+                            {% elif club.status == 'approved' %}
+                                <span class="badge badge-success">已批准</span>
+                            {% elif club.status == 'rejected' %}
+                                <span class="badge badge-danger">已拒绝</span>
+                            {% endif %}
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                            <a href="{{ url_for('club_detail', id=club.id) }}" class="btn btn-primary" style="flex: 1;">查看详情</a>
+                            {% if session.user_role == 'admin' %}
+                                <a href="{{ url_for('delete_club', id=club.id) }}" class="btn btn-danger" onclick="return confirm('确定要解散此社团吗？')">解散</a>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
                 {% else %}
-                <p style="grid-column: 1/-1; text-align: center; color: #666; padding: 3rem;">暂无社团，快来创建第一个社团吧！</p>
+                <div style="grid-column: 1/-1; text-align: center; color: #666; padding: 3rem; background: var(--gray-100); border-radius: var(--radius-lg);">
+                    <p style="font-size: 1.1rem; margin-bottom: 1rem;">暂无社团，快来创建第一个社团吧！</p>
+                    <a href="{{ url_for('add_club') }}" class="btn btn-primary">创建社团</a>
+                </div>
                 {% endfor %}
             </div>
         </div>

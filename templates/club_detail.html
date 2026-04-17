@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -45,14 +45,21 @@
                         {% endif %}
                     {% endfor %}
                     
-                    {% if is_member %}
-                        {% if member_role != 'president' %}
-                            <a href="{{ url_for('quit_club', id=club.id) }}" class="btn btn-secondary btn-sm" onclick="return confirm('确定要退出这个社团吗？')">退出社团</a>
-                        {% else %}
-                            <span class="badge badge-danger" style="padding: 0.5rem 1rem;"> 社长</span>
-                        {% endif %}
+                    {% if club.status == 'pending' %}
+                        <span class="badge badge-warning" style="padding: 0.5rem 1rem;"> 待审批</span>
+                    {% elif club.status == 'rejected' %}
+                        <span class="badge badge-danger" style="padding: 0.5rem 1rem;"> 已拒绝</span>
                     {% else %}
-                        <a href="{{ url_for('join_club', id=club.id) }}" class="btn btn-success btn-sm"> 加入社团</a>
+                        {% if is_member %}
+                            {% if member_role == 'president' %}
+                                <a href="{{ url_for('club_members', id=club.id) }}" class="btn btn-primary btn-sm">管理成员</a>
+                                <span class="badge badge-danger" style="padding: 0.5rem 1rem;"> 社长</span>
+                            {% else %}
+                                <a href="{{ url_for('quit_club', id=club.id) }}" class="btn btn-secondary btn-sm" onclick="return confirm('确定要退出这个社团吗？')">退出社团</a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{{ url_for('join_club', id=club.id) }}" class="btn btn-success btn-sm"> 加入社团</a>
+                        {% endif %}
                     {% endif %}
                 </div>
             </div>
@@ -62,6 +69,14 @@
                     <span class="badge badge-primary">{{ club.category or '综合类' }}</span>
                     <span class="badge badge-success"> {{ club.member_count }} 名成员</span>
                     <span class="badge badge-warning"> 成立于 {{ club.created_at.strftime('%Y-%m-%d') }}</span>
+                    <span class="badge badge-info"> 创建者：{{ club.founder.real_name or club.founder.username }}</span>
+                    {% if club.status == 'pending' %}
+                        <span class="badge badge-warning"> 待审批</span>
+                    {% elif club.status == 'rejected' %}
+                        <span class="badge badge-danger"> 已拒绝</span>
+                    {% elif club.status == 'approved' %}
+                        <span class="badge badge-success"> 已批准</span>
+                    {% endif %}
                 </div>
                 <h3 style="margin-bottom:1rem;">社团介绍</h3>
                 <p style="line-height:1.8; color:#4b5563;">{{ club.description or '暂无介绍' }}</p>
@@ -71,7 +86,12 @@
         <div class="card">
             <div class="card-header d-flex justify-between">
                 <span> 社团成员</span>
-                <span class="badge badge-primary">{{ members|length }} 人</span>
+                <div class="d-flex" style="gap: 0.5rem;">
+                    <span class="badge badge-primary">{{ members|length }} 人</span>
+                    {% if (session.user_role == 'admin' or member_role == 'president') and club.status == 'approved' %}
+                        <a href="{{ url_for('club_members', id=club.id) }}" class="btn btn-primary btn-sm">管理成员</a>
+                    {% endif %}
+                </div>
             </div>
             {% if members %}
             <table class="table">
@@ -80,12 +100,13 @@
                         <th>姓名</th>
                         <th>角色</th>
                         <th>加入时间</th>
+                        <th>状态</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for member in members %}
                     <tr>
-                        <td>{{ member.user_id }}</td>
+                        <td>{{ member.user.real_name or member.user.username }}</td>
                         <td>
                             {% if member.role == 'president' %}
                                 <span class="badge badge-danger"> 社长</span>
@@ -98,6 +119,15 @@
                             {% endif %}
                         </td>
                         <td>{{ member.joined_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if member.status == 'pending' %}
+                                <span class="badge badge-warning">待审批</span>
+                            {% elif member.status == 'approved' %}
+                                <span class="badge badge-success">已批准</span>
+                            {% elif member.status == 'rejected' %}
+                                <span class="badge badge-danger">已拒绝</span>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

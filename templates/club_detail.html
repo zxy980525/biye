@@ -3,20 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ club.name }} - 社团管理系统</title>
+    <title>{{ club.name }} - 南阳师范社团管理系统</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .navbar-brand img {
+            height: 32px;
+            width: 32px;
+        }
+    </style>
 </head>
 <body>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="南阳师范学院">
+                南阳师范社团管理系统
+            </a>
             <ul class="navbar-nav">
+                {% if session.user_role == 'admin' %}
                 <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                {% if session.user_role != 'admin' %}
+                <li><a href="{{ url_for('my_clubs') }}">我的社团</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('notification_list') }}">通知</a></li>
                 {% if session.user_role == 'admin' %}
                     <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
                 {% endif %}
+                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                 <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
                 <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
             </ul>
@@ -36,15 +56,6 @@
             <div class="card-header d-flex justify-between">
                 <span> {{ club.name }}</span>
                 <div class="d-flex" style="gap: 0.5rem;">
-                    {% set is_member = false %}
-                    {% set member_role = '' %}
-                    {% for m in members %}
-                        {% if m.user_id == session.user_id and m.is_active %}
-                            {% set is_member = true %}
-                            {% set member_role = m.role %}
-                        {% endif %}
-                    {% endfor %}
-                    
                     {% if club.status == 'pending' %}
                         <span class="badge badge-warning" style="padding: 0.5rem 1rem;"> 待审批</span>
                     {% elif club.status == 'rejected' %}
@@ -53,12 +64,16 @@
                         {% if is_member %}
                             {% if member_role == 'president' %}
                                 <a href="{{ url_for('club_members', id=club.id) }}" class="btn btn-primary btn-sm">管理成员</a>
+                                <a href="{{ url_for('edit_club', id=club.id) }}" class="btn btn-secondary btn-sm">编辑</a>
                                 <span class="badge badge-danger" style="padding: 0.5rem 1rem;"> 社长</span>
                             {% else %}
                                 <a href="{{ url_for('quit_club', id=club.id) }}" class="btn btn-secondary btn-sm" onclick="return confirm('确定要退出这个社团吗？')">退出社团</a>
                             {% endif %}
                         {% else %}
                             <a href="{{ url_for('join_club', id=club.id) }}" class="btn btn-success btn-sm"> 加入社团</a>
+                        {% endif %}
+                        {% if session.user_role == 'admin' and not (is_member and member_role == 'president') %}
+                            <a href="{{ url_for('edit_club', id=club.id) }}" class="btn btn-secondary btn-sm">编辑</a>
                         {% endif %}
                     {% endif %}
                 </div>
@@ -78,6 +93,16 @@
                         <span class="badge badge-success"> 已批准</span>
                     {% endif %}
                 </div>
+                {% if club.has_pending_update and session.user_role == 'admin' %}
+                <div class="alert alert-warning" style="margin-bottom: 1rem;">
+                    <strong>社长提交了信息修改申请：</strong><br>
+                    社团名：{{ club.pending_name }}<br>
+                    分类：{{ club.pending_category }}<br>
+                    描述：{{ club.pending_description }}<br>
+                    <a href="{{ url_for('approve_club_update', id=club.id) }}" class="btn btn-success btn-sm" style="margin-top: 0.5rem;">批准</a>
+                    <a href="{{ url_for('reject_club_update', id=club.id) }}" class="btn btn-danger btn-sm" style="margin-top: 0.5rem;">拒绝</a>
+                </div>
+                {% endif %}
                 <h3 style="margin-bottom:1rem;">社团介绍</h3>
                 <p style="line-height:1.8; color:#4b5563;">{{ club.description or '暂无介绍' }}</p>
             </div>
@@ -87,13 +112,36 @@
             <div class="card-header d-flex justify-between">
                 <span> 社团成员</span>
                 <div class="d-flex" style="gap: 0.5rem;">
-                    <span class="badge badge-primary">{{ members|length }} 人</span>
-                    {% if (session.user_role == 'admin' or member_role == 'president') and club.status == 'approved' %}
-                        <a href="{{ url_for('club_members', id=club.id) }}" class="btn btn-primary btn-sm">管理成员</a>
+                    {% if club.status == 'pending' %}
+                        <span class="badge badge-danger">待审批</span>
+                    {% else %}
+                        <span class="badge badge-primary">{{ members|length }} 人</span>
+                        {% if (session.user_role == 'admin' or member_role == 'president') and club.status == 'approved' %}
+                            <a href="{{ url_for('club_members', id=club.id) }}" class="btn btn-primary btn-sm">管理成员</a>
+                        {% endif %}
                     {% endif %}
                 </div>
             </div>
-            {% if members %}
+            {% if club.status == 'pending' %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>角色</th>
+                        <th>申请时间</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{{ founder.real_name or founder.username }}</td>
+                        <td><span class="badge badge-danger">社长（创建者）</span></td>
+                        <td>{{ club.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td><span class="badge badge-warning">待审批</span></td>
+                    </tr>
+                </tbody>
+            </table>
+            {% elif members %}
             <table class="table">
                 <thead>
                     <tr>
@@ -138,12 +186,50 @@
         </div>
 
         <div class="card">
-            <div class="card-header"> 社团活动</div>
+            <div class="card-header d-flex justify-between">
+                <span> 社团活动</span>
+                {% if (is_member and member_role == 'president') or session.user_role == 'admin' %}
+                <a href="{{ url_for('add_activity', id=club.id) }}" class="btn btn-primary btn-sm">发布活动</a>
+                {% endif %}
+            </div>
             {% if activities %}
             <div class="grid grid-2">
                 {% for activity in activities %}
                 <div class="notification-item">
-                    <div class="notification-title">{{ activity.title }}</div>
+                    <div class="d-flex justify-between">
+                        <div class="notification-title">{{ activity.title }}</div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <!-- 删除按钮 -->
+                            {% if session.user_role == 'admin' or (is_member and member_role == 'president') %}
+                            <a href="{{ url_for('delete_activity', id=activity.id) }}" class="btn btn-danger btn-sm">删除</a>
+                            {% endif %}
+                            
+                            <!-- 审批按钮 -->
+                            {% if session.user_role == 'admin' and activity.approval_status == 'pending' %}
+                            <a href="{{ url_for('approve_activity', id=activity.id) }}" class="btn btn-success btn-sm">批准</a>
+                            <a href="{{ url_for('reject_activity', id=activity.id) }}" class="btn btn-danger btn-sm">拒绝</a>
+                            {% endif %}
+                            
+                            <!-- 报名按钮 -->
+                            {% if activity.approval_status == 'approved' and activity.status == 'planned' %}
+                                {% set has_registered = false %}
+                                {% for participant in activity.participants %}
+                                    {% if participant.user_id == session.user_id %}
+                                        {% set has_registered = true %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not has_registered %}
+                                    {% if not activity.max_participants or activity.current_participants < activity.max_participants %}
+                                    <a href="{{ url_for('register_activity', id=activity.id) }}" class="btn btn-primary btn-sm">报名</a>
+                                    {% else %}
+                                    <span class="btn btn-secondary btn-sm" disabled>已满</span>
+                                    {% endif %}
+                                {% else %}
+                                <span class="btn btn-secondary btn-sm" disabled>已报名</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
                     <div class="notification-meta">
                          {{ activity.location or '待定' }} | 
                          {{ activity.start_time.strftime('%Y-%m-%d %H:%M') if activity.start_time else '时间待定' }}
@@ -153,9 +239,18 @@
                         <span class="badge badge-{% if activity.status == 'planned' %}primary{% elif activity.status == 'ongoing' %}warning{% elif activity.status == 'completed' %}success{% else %}danger{% endif %}">
                             {% if activity.status == 'planned' %}计划中{% elif activity.status == 'ongoing' %}进行中{% elif activity.status == 'completed' %}已完成{% else %}已取消{% endif %}
                         </span>
+                        {% if activity.approval_status == 'pending' %}
+                        <span class="badge badge-warning" style="margin-left:0.5rem;">待审批</span>
+                        {% elif activity.approval_status == 'rejected' %}
+                        <span class="badge badge-danger" style="margin-left:0.5rem;">已拒绝</span>
+                        {% endif %}
                         {% if activity.max_participants %}
                         <span class="badge badge-secondary" style="margin-left:0.5rem;">
                             {{ activity.current_participants }}/{{ activity.max_participants }} 人已报名
+                        </span>
+                        {% else %}
+                        <span class="badge badge-secondary" style="margin-left:0.5rem;">
+                            {{ activity.current_participants }} 人已报名
                         </span>
                         {% endif %}
                     </div>
@@ -169,7 +264,7 @@
     </div>
 
     <footer class="footer">
-        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+        <p>&copy; 2026 南阳师范社团管理系统。All rights reserved.</p>
     </footer>
 </body>
 </html>

@@ -3,21 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>控制台 - 社团管理系统</title>
+    <title>控制台 - 南阳师范社团管理系统</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .navbar-brand img {
+            height: 32px;
+            width: 32px;
+        }
+    </style>
 </head>
 <body>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="南阳师范学院">
+                南阳师范社团管理系统
+            </a>
             <ul class="navbar-nav">
+                {% if session.user_role == 'admin' %}
                 <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                {% if session.user_role != 'admin' %}
+                <li><a href="{{ url_for('my_clubs') }}">我的社团</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('notification_list') }}">通知</a></li>
-                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                 {% if session.user_role == 'admin' %}
                     <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
                 {% endif %}
+                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                 <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
                 <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
             </ul>
@@ -57,9 +76,9 @@
                     </div>
                 </div>
             {% else %}
-                <!-- 我加入的社团 -->
+                <!-- 我的社团 -->
                 <div class="mt-4">
-                    <h3 style="margin-bottom: 1rem;"> 我加入的社团</h3>
+                    <h3 style="margin-bottom: 1rem;"> 我的社团</h3>
                     {% if user_clubs %}
                         <div class="grid grid-3">
                             {% for club in user_clubs %}
@@ -104,7 +123,7 @@
     </div>
 
     <footer class="footer">
-        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+        <p>&copy; 2026 南阳师范社团管理系统。All rights reserved.</p>
     </footer>
 </body>
 </html>

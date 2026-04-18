@@ -1,0 +1,15 @@
+{
+  "name": "club-management-system",
+  "version": "1.0.0",
+  "description": "社团管理系统",
+  "scripts": {
+    "start": "python app.py",
+    "dev": "python app.py",
+    "init-db": "python init_db.py",
+    "test": "python -c \"from app import app; app.run(debug=True, port=5000)\""
+  },
+  "keywords": ["flask", "club", "management"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {}
+}

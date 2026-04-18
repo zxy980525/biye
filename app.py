@@ -39,9 +39,12 @@ class Club(db.Model):
     logo = db.Column(db.String(255))
     member_count = db.Column(db.Integer, default=0)
     is_active = db.Column(db.Boolean, default=True)
-    status = db.Column(db.Enum('pending', 'approved', 'rejected'), default='pending')  # 审批状态
-    
-    # 关系定义
+    status = db.Column(db.Enum('pending', 'approved', 'rejected'), default='pending')
+    pending_name = db.Column(db.String(100))
+    pending_description = db.Column(db.Text)
+    pending_category = db.Column(db.String(50))
+    has_pending_update = db.Column(db.Boolean, default=False)
+
     founder = db.relationship('User', backref='founded_clubs')
 
 class ClubMember(db.Model):
@@ -70,6 +73,7 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now)
     view_count = db.Column(db.Integer, default=0)
     is_active = db.Column(db.Boolean, default=True)
+    status = db.Column(db.Enum('pending', 'approved', 'rejected'), default='approved')
 
 class Activity(db.Model):
     __tablename__ = 'activities'
@@ -84,8 +88,12 @@ class Activity(db.Model):
     max_participants = db.Column(db.Integer)
     current_participants = db.Column(db.Integer, default=0)
     status = db.Column(db.Enum('planned', 'ongoing', 'completed', 'cancelled'), default='planned')
+    approval_status = db.Column(db.Enum('pending', 'approved', 'rejected'), default='pending')
     created_at = db.Column(db.DateTime, default=datetime.now)
     is_active = db.Column(db.Boolean, default=True)
+    
+    # 关系
+    participants = db.relationship('ActivityParticipant', backref='activity', lazy=True)
 
 class ActivityParticipant(db.Model):
     __tablename__ = 'activity_participants'
@@ -259,10 +267,11 @@ def dashboard():
     
     if session['user_role'] == 'admin':
         all_users = User.query.all()
-        all_clubs = Club.query.all()
+        # 只计算已批准的社团
+        approved_clubs = Club.query.filter_by(is_active=True, status='approved').all()
         return render_template('dashboard.html', 
                              user_count=len(all_users),
-                             club_count=len(all_clubs),
+                             club_count=len(approved_clubs),
                              role='admin')
     elif session['user_role'] == 'manager':
         user_id = session['user_id']
@@ -328,8 +337,20 @@ def delete_student(id):
 @app.route('/notifications')
 @login_required
 def notification_list():
-    notifications = Notification.query.filter_by(is_active=True).order_by(Notification.is_pinned.desc(), Notification.created_at.desc()).all()
-    return render_template('notifications.html', notifications=notifications)
+    user_id = session['user_id']
+
+    # 检查当前用户是否是某个社团的社长
+    is_president = ClubMember.query.filter_by(
+        user_id=user_id,
+        role='president',
+        is_active=True
+    ).join(Club).filter(Club.status == 'approved', Club.is_active == True).first() is not None
+
+    if session['user_role'] == 'admin':
+        notifications = Notification.query.filter_by(is_active=True).order_by(Notification.is_pinned.desc(), Notification.created_at.desc()).all()
+    else:
+        notifications = Notification.query.filter_by(is_active=True, status='approved').order_by(Notification.is_pinned.desc(), Notification.created_at.desc()).all()
+    return render_template('notifications.html', notifications=notifications, is_club_president=is_president)
 
 @app.route('/notifications/add', methods=['POST'])
 @login_required
@@ -339,18 +360,45 @@ def add_notification():
     notification_type = request.form.get('type', 'announcement')
     is_pinned = request.form.get('is_pinned') == 'on'
     
+    if session['user_role'] == 'admin':
+        status = 'approved'
+        flash_message = '通知发布成功'
+    else:
+        status = 'pending'
+        flash_message = '通知已提交，等待管理员审批'
+    
     notification = Notification(
         title=title,
         content=content,
         type=notification_type,
         is_pinned=is_pinned,
-        user_id=session['user_id']
+        user_id=session['user_id'],
+        status=status
     )
     
     db.session.add(notification)
     db.session.commit()
     
-    flash('通知发布成功', 'success')
+    flash(flash_message, 'success')
+    return redirect(url_for('notification_list'))
+
+@app.route('/notifications/approve/<int:id>')
+@admin_required
+def approve_notification(id):
+    notification = Notification.query.get_or_404(id)
+    notification.status = 'approved'
+    db.session.commit()
+    flash('通知已批准', 'success')
+    return redirect(url_for('notification_list'))
+
+@app.route('/notifications/reject/<int:id>')
+@admin_required
+def reject_notification(id):
+    notification = Notification.query.get_or_404(id)
+    notification.status = 'rejected'
+    notification.is_active = False
+    db.session.commit()
+    flash('通知已拒绝', 'success')
     return redirect(url_for('notification_list'))
 
 @app.route('/notifications/delete/<int:id>')
@@ -369,8 +417,20 @@ def club_list():
     print(f"用户角色: {session.get('user_role')}")
     print(f"用户ID: {session.get('user_id')}")
     
-    # 测试：总是返回所有社团
-    clubs = Club.query.filter_by(is_active=True).all()
+    # 管理员可以看到待审批和已批准的社团，普通用户只能看到已批准的社团，都不显示被拒绝的社团
+    if session['user_role'] == 'admin':
+        clubs = Club.query.filter_by(is_active=True).filter(Club.status.in_(['pending', 'approved'])).all()
+        # 为每个社团计算待审批活动的数量
+        for club in clubs:
+            pending_activities_count = Activity.query.filter_by(
+                club_id=club.id, 
+                is_active=True, 
+                approval_status='pending'
+            ).count()
+            club.pending_activities_count = pending_activities_count
+    else:
+        clubs = Club.query.filter_by(is_active=True, status='approved').all()
+    
     print(f"查询到的社团数量: {len(clubs)}")
     for club in clubs:
         print(f"社团: {club.name}, 状态: {club.status}, is_active: {club.is_active}")
@@ -381,7 +441,7 @@ def club_list():
 @login_required
 def test_clubs():
     '''测试社团数据'''  
-    clubs = Club.query.filter_by(is_active=True).all()
+    clubs = Club.query.filter_by(is_active=True, status='approved').all()
     club_data = [{'id': club.id, 'name': club.name, 'status': club.status, 'is_active': club.is_active} for club in clubs]
     return jsonify({'clubs': club_data, 'count': len(clubs)})
 
@@ -398,19 +458,42 @@ def add_club():
             flash('社团名称不能为空', 'error')
             return redirect(url_for('club_list'))
         
+        # 检查当前用户是否是社长
+        is_president = ClubMember.query.filter_by(
+            user_id=session['user_id'],
+            role='president',
+            is_active=True
+        ).join(Club).filter(Club.status == 'approved', Club.is_active == True).first() is not None
+        
+        # 社长创建社团直接通过审批，普通用户创建需要审批
+        status = 'approved' if is_president else 'pending'
+        
         new_club = Club(
             name=name,
             description=description,
             category=category,
             founder_id=session['user_id'],
             member_count=1,
-            status='pending'  # 默认状态为待审批
+            status=status
         )
         
         db.session.add(new_club)
         db.session.commit()
         
-        flash('社团创建申请已提交，等待管理员审批！', 'info')
+        # 如果是社长创建的社团，直接将其添加为社长
+        if status == 'approved':
+            founder_member = ClubMember(
+                club_id=new_club.id,
+                user_id=session['user_id'],
+                role='president',
+                status='approved'
+            )
+            db.session.add(founder_member)
+            db.session.commit()
+            flash('社团创建成功！', 'success')
+        else:
+            flash('社团创建申请已提交，等待管理员审批！', 'info')
+        
         return redirect(url_for('club_list'))
     
     return render_template('add_club.html')
@@ -509,8 +592,107 @@ def transfer_president(club_id, user_id):
 def club_detail(id):
     club = Club.query.options(joinedload(Club.founder)).get_or_404(id)
     members = ClubMember.query.filter_by(club_id=id, is_active=True).options(joinedload(ClubMember.user)).all()
-    activities = Activity.query.filter_by(club_id=id, is_active=True).order_by(Activity.start_time.desc()).all()
-    return render_template('club_detail.html', club=club, members=members, activities=activities)
+
+    user_id = session['user_id']
+    is_member = False
+    member_role = None
+    for m in members:
+        if m.user_id == user_id and m.is_active:
+            is_member = True
+            member_role = m.role
+            break
+
+    # 管理员可以看到所有活动，普通用户只能看到已批准的活动
+    if session['user_role'] == 'admin':
+        activities = Activity.query.filter_by(club_id=id, is_active=True).options(joinedload(Activity.participants)).order_by(Activity.start_time.desc()).all()
+    else:
+        activities = Activity.query.filter_by(club_id=id, is_active=True, approval_status='approved').options(joinedload(Activity.participants)).order_by(Activity.start_time.desc()).all()
+    
+    # 检查活动时间，自动更新状态
+    from datetime import datetime
+    current_time = datetime.now()
+    for activity in activities:
+        if activity.start_time and activity.status == 'planned' and activity.start_time < current_time:
+            activity.status = 'completed'
+    
+    # 提交更改
+    db.session.commit()
+
+    return render_template('club_detail.html', club=club, members=members, activities=activities, founder=club.founder, is_member=is_member, member_role=member_role)
+
+@app.route('/clubs/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+def edit_club(id):
+    club = Club.query.get_or_404(id)
+
+    # 检查权限：管理员或社长
+    user_id = session['user_id']
+    is_admin = session['user_role'] == 'admin'
+    is_president = ClubMember.query.filter_by(
+        club_id=id, user_id=user_id, role='president', is_active=True
+    ).first() is not None
+
+    if not is_admin and not is_president:
+        flash('无权限修改社团信息', 'error')
+        return redirect(url_for('club_detail', id=id))
+
+    if request.method == 'POST':
+        new_name = request.form.get('name')
+        new_description = request.form.get('description')
+        new_category = request.form.get('category')
+
+        if is_admin:
+            club.name = new_name
+            club.description = new_description
+            club.category = new_category
+            db.session.commit()
+            flash('社团信息已更新', 'success')
+        else:
+            club.pending_name = new_name
+            club.pending_description = new_description
+            club.pending_category = new_category
+            club.has_pending_update = True
+            db.session.commit()
+            flash('社团信息修改已提交，等待管理员审批', 'success')
+
+        return redirect(url_for('club_detail', id=id))
+
+    return render_template('edit_club.html', club=club)
+
+@app.route('/clubs/approve-update/<int:id>')
+@admin_required
+def approve_club_update(id):
+    club = Club.query.get_or_404(id)
+
+    if not club.has_pending_update:
+        flash('没有待审批的更新', 'error')
+        return redirect(url_for('club_detail', id=id))
+
+    club.name = club.pending_name or club.name
+    club.description = club.pending_description or club.description
+    club.category = club.pending_category or club.category
+    club.pending_name = None
+    club.pending_description = None
+    club.pending_category = None
+    club.has_pending_update = False
+    db.session.commit()
+
+    flash('社团信息更新已批准', 'success')
+    return redirect(url_for('club_detail', id=id))
+
+@app.route('/clubs/reject-update/<int:id>')
+@admin_required
+def reject_club_update(id):
+    club = Club.query.get_or_404(id)
+
+    club.pending_name = None
+    club.pending_description = None
+    club.pending_category = None
+    club.has_pending_update = False
+    db.session.commit()
+
+    flash('社团信息更新已拒绝', 'success')
+    return redirect(url_for('club_detail', id=id))
 
 @app.route('/clubs/join/<int:id>')
 @login_required
@@ -612,6 +794,19 @@ def quit_club(id):
     
     return redirect(url_for('club_detail', id=id))
 
+@app.route('/clubs/my')
+@login_required
+def my_clubs():
+    '''显示当前用户加入的社团'''
+    user_id = session['user_id']
+    
+    # 查询用户加入的所有活跃社团
+    memberships = ClubMember.query.filter_by(user_id=user_id, is_active=True, status='approved').all()
+    club_ids = [m.club_id for m in memberships]
+    clubs = Club.query.filter(Club.id.in_(club_ids), Club.is_active==True, Club.status=='approved').all()
+    
+    return render_template('clubs.html', clubs=clubs, active_tab='my_clubs')
+
 @app.route('/clubs/<int:id>/members')
 @login_required
 def club_members(id):
@@ -635,6 +830,159 @@ def club_members(id):
     # 显示所有活跃的成员（包括待审批的），预加载用户信息
     members = ClubMember.query.filter_by(club_id=id, is_active=True).options(joinedload(ClubMember.user)).all()
     return render_template('club_members.html', club=club, members=members)
+
+@app.route('/clubs/<int:id>/activities/add', methods=['GET', 'POST'])
+@login_required
+def add_activity(id):
+    '''发布社团活动'''  
+    club = Club.query.get_or_404(id)
+    
+    # 检查权限（管理员或社长）
+    user_id = session['user_id']
+    is_admin = session['user_role'] == 'admin'
+    is_president = ClubMember.query.filter_by(
+        club_id=id, user_id=user_id, role='president', is_active=True
+    ).first() is not None
+    
+    if not is_admin and not is_president:
+        flash('无权限发布活动', 'error')
+        return redirect(url_for('club_detail', id=id))
+    
+    if request.method == 'POST':
+        title = request.form.get('title')
+        description = request.form.get('description')
+        location = request.form.get('location')
+        start_time = request.form.get('start_time')
+        end_time = request.form.get('end_time')
+        max_participants = request.form.get('max_participants', type=int)
+        
+        if not title:
+            flash('活动标题不能为空', 'error')
+            return redirect(url_for('add_activity', id=id))
+        
+        # 处理日期时间
+        from datetime import datetime
+        try:
+            start_time_obj = datetime.strptime(start_time, '%Y-%m-%dT%H:%M') if start_time else None
+            end_time_obj = datetime.strptime(end_time, '%Y-%m-%dT%H:%M') if end_time else None
+        except ValueError:
+            flash('日期时间格式错误', 'error')
+            return redirect(url_for('add_activity', id=id))
+        
+        # 管理员发布的活动直接批准，社长发布的需要审批
+        approval_status = 'approved' if is_admin else 'pending'
+        
+        new_activity = Activity(
+            club_id=id,
+            organizer_id=user_id,
+            title=title,
+            description=description,
+            location=location,
+            start_time=start_time_obj,
+            end_time=end_time_obj,
+            max_participants=max_participants,
+            approval_status=approval_status
+        )
+        
+        db.session.add(new_activity)
+        db.session.commit()
+        
+        if is_admin:
+            flash('活动发布成功', 'success')
+        else:
+            flash('活动发布申请已提交，等待管理员审批', 'info')
+        
+        return redirect(url_for('club_detail', id=id))
+    
+    return render_template('add_activity.html', club=club)
+
+@app.route('/activities/approve/<int:id>')
+@admin_required
+def approve_activity(id):
+    '''审批活动'''  
+    activity = Activity.query.get_or_404(id)
+    activity.approval_status = 'approved'
+    # 保持活动状态为计划中，直到活动开始时间超过当前时间
+    # 活动状态会在club_detail路由中自动更新
+    db.session.commit()
+    flash('活动已批准', 'success')
+    return redirect(url_for('club_detail', id=activity.club_id))
+
+@app.route('/activities/reject/<int:id>')
+@admin_required
+def reject_activity(id):
+    '''拒绝活动'''  
+    activity = Activity.query.get_or_404(id)
+    activity.approval_status = 'rejected'
+    activity.is_active = False
+    db.session.commit()
+    flash('活动已拒绝', 'info')
+    return redirect(url_for('club_detail', id=activity.club_id))
+
+@app.route('/activities/register/<int:id>')
+@login_required
+def register_activity(id):
+    '''报名参加活动'''  
+    activity = Activity.query.get_or_404(id)
+    
+    # 检查活动是否已批准
+    if activity.approval_status != 'approved':
+        flash('活动未批准，无法报名', 'error')
+        return redirect(url_for('club_detail', id=activity.club_id))
+    
+    # 检查用户是否已经报名
+    existing_participant = ActivityParticipant.query.filter_by(
+        activity_id=id,
+        user_id=session['user_id']
+    ).first()
+    
+    if existing_participant:
+        flash('您已经报名了该活动', 'info')
+        return redirect(url_for('club_detail', id=activity.club_id))
+    
+    # 检查报名人数是否达到上限
+    if activity.max_participants and activity.current_participants >= activity.max_participants:
+        flash('活动报名人数已满', 'error')
+        return redirect(url_for('club_detail', id=activity.club_id))
+    
+    # 创建报名记录
+    new_participant = ActivityParticipant(
+        activity_id=id,
+        user_id=session['user_id']
+    )
+    
+    # 更新活动当前报名人数
+    activity.current_participants = activity.current_participants + 1
+    
+    db.session.add(new_participant)
+    db.session.commit()
+    
+    flash('报名成功', 'success')
+    return redirect(url_for('club_detail', id=activity.club_id))
+
+@app.route('/activities/delete/<int:id>')
+@login_required
+def delete_activity(id):
+    '''删除活动'''  
+    activity = Activity.query.get_or_404(id)
+    
+    # 检查权限（管理员或社长）
+    user_id = session['user_id']
+    is_admin = session['user_role'] == 'admin'
+    is_president = ClubMember.query.filter_by(
+        club_id=activity.club_id, user_id=user_id, role='president', is_active=True
+    ).first() is not None
+    
+    if not is_admin and not is_president:
+        flash('无权限删除活动', 'error')
+        return redirect(url_for('club_detail', id=activity.club_id))
+    
+    # 删除活动
+    activity.is_active = False
+    db.session.commit()
+    
+    flash('活动已删除', 'success')
+    return redirect(url_for('club_detail', id=activity.club_id))
 
 
 if __name__ == '__main__':

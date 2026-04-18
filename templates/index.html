@@ -3,22 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>首页 - 社团管理系统</title>
+    <title>首页 - 南阳师范社团管理系统</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .navbar-brand img {
+            height: 32px;
+            width: 32px;
+        }
+    </style>
 </head>
 <body>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="南阳师范学院">
+                南阳师范社团管理系统
+            </a>
             <ul class="navbar-nav">
                 {% if session.user_id %}
+                    {% if session.user_role == 'admin' %}
                     <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                    {% endif %}
                     <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
                     <li><a href="{{ url_for('notification_list') }}">通知</a></li>
-                    <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                     {% if session.user_role == 'admin' %}
                         <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
                     {% endif %}
+                    <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                     <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
                     <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
                 {% else %}
@@ -31,7 +47,7 @@
 
     <div class="container">
         <div class="hero">
-            <h1> 欢迎来到社团管理系统</h1>
+            <h1> 欢迎来到南阳师范社团管理系统</h1>
             <p>管理社团活动、发布通知、连接志同道合的伙伴</p>
             {% if not session.user_id %}
                 <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">立即登录</a>
@@ -66,7 +82,7 @@
     </div>
 
     <footer class="footer">
-        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+        <p>&copy; 2026 南阳师范社团管理系统。All rights reserved.</p>
     </footer>
 </body>
 </html>

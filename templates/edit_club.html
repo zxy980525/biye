@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑社团 - 南阳师范社团管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .navbar-brand img {
+            height: 32px;
+            width: 32px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="南阳师范学院">
+                南阳师范社团管理系统
+            </a>
+            <ul class="navbar-nav">
+                {% if session.user_role == 'admin' %}
+                <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                {% if session.user_role != 'admin' %}
+                <li><a href="{{ url_for('my_clubs') }}">我的社团</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('notification_list') }}">通知</a></li>
+                {% if session.user_role == 'admin' %}
+                    <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
+                <li><span class="badge badge-primary">{{ session.real_name or session.username }}</span></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card" style="max-width: 600px; margin: 2rem auto;">
+            <div class="card-header">
+                <span>编辑社团信息</span>
+            </div>
+            <div class="card-body">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST">
+                    <div class="form-group">
+                        <label>社团名称 *</label>
+                        <input type="text" name="name" class="form-control" value="{{ club.name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>社团分类</label>
+                        <select name="category" class="form-control">
+                            <option value="">请选择分类</option>
+                            <option value="学术科技" {% if club.category == '学术科技' %}selected{% endif %}>学术科技</option>
+                            <option value="文化艺术" {% if club.category == '文化艺术' %}selected{% endif %}>文化艺术</option>
+                            <option value="体育运动" {% if club.category == '体育运动' %}selected{% endif %}>体育运动</option>
+                            <option value="社会实践" {% if club.category == '社会实践' %}selected{% endif %}>社会实践</option>
+                            <option value="公益志愿" {% if club.category == '公益志愿' %}selected{% endif %}>公益志愿</option>
+                            <option value="综合类" {% if club.category == '综合类' %}selected{% endif %}>综合类</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>社团介绍</label>
+                        <textarea name="description" class="form-control" rows="5">{{ club.description or '' }}</textarea>
+                    </div>
+                    <div class="d-flex" style="gap: 1rem;">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <a href="{{ url_for('club_detail', id=club.id) }}" class="btn btn-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 南阳师范社团管理系统。All rights reserved.</p>
+    </footer>
+</body>
+</html>

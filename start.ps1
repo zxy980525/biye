@@ -102,7 +102,7 @@ Write-Host "======================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "正在启动社团管理系统..." -ForegroundColor Yellow
 Write-Host "访问地址：http://localhost:5000" -ForegroundColor Green
-Write-Host "默认管理员账户：admin / admin123" -ForegroundColor Green
+Write-Host "默认管理员账户：admin / 123" -ForegroundColor Green
 Write-Host ""
 Write-Host "按 Ctrl+C 停止服务" -ForegroundColor Gray
 Write-Host ""

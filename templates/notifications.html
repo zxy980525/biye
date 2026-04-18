@@ -3,21 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>社团通知 - 社团管理系统</title>
+    <title>社团通知 - 南阳师范社团管理系统</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .navbar-brand img {
+            height: 32px;
+            width: 32px;
+        }
+    </style>
 </head>
 <body>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="{{ url_for('index') }}" class="navbar-brand"> 社团管理系统</a>
+            <a href="{{ url_for('index') }}" class="navbar-brand"> 
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="南阳师范学院">
+                南阳师范社团管理系统
+            </a>
             <ul class="navbar-nav">
+                {% if session.user_role == 'admin' %}
                 <li><a href="{{ url_for('dashboard') }}">控制台</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('club_list') }}">社团列表</a></li>
+                {% if session.user_role != 'admin' %}
+                <li><a href="{{ url_for('my_clubs') }}">我的社团</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('notification_list') }}">通知</a></li>
-                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                 {% if session.user_role == 'admin' %}
                     <li><a href="{{ url_for('student_list') }}">学生管理</a></li>
                 {% endif %}
+                <li><a href="{{ url_for('profile') }}">个人信息</a></li>
                 <li><span class="badge badge-primary"> {{ session.real_name or session.username }}</span></li>
                 <li><a href="{{ url_for('logout') }}" class="nav-btn">退出</a></li>
             </ul>
@@ -36,7 +55,9 @@
         <div class="card">
             <div class="card-header d-flex justify-between">
                 <span> 社团通知</span>
+                {% if session.user_role == 'admin' or is_club_president %}
                 <button class="btn btn-primary" onclick="document.getElementById('addModal').style.display='block'">+ 发布通知</button>
+                {% endif %}
             </div>
 
             {% for notification in notifications %}
@@ -46,7 +67,13 @@
                         {% if notification.is_pinned %} {% endif %}{{ notification.title }}
                     </div>
                     {% if session.user_role == 'admin' %}
-                    <a href="{{ url_for('delete_notification', id=notification.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('确定删除此通知？')">删除</a>
+                    <div style="display: flex; gap: 0.5rem;">
+                        {% if notification.status == 'pending' %}
+                        <a href="{{ url_for('approve_notification', id=notification.id) }}" class="btn btn-success btn-sm">批准</a>
+                        <a href="{{ url_for('reject_notification', id=notification.id) }}" class="btn btn-danger btn-sm">拒绝</a>
+                        {% endif %}
+                        <a href="{{ url_for('delete_notification', id=notification.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('确定删除此通知？')">删除</a>
+                    </div>
                     {% endif %}
                 </div>
                 <div class="notification-meta">
@@ -62,6 +89,7 @@
         </div>
     </div>
 
+    {% if session.user_role == 'admin' or is_club_president %}
     <div id="addModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999;">
         <div style="background:white; max-width:600px; margin:50px auto; padding:2rem; border-radius:12px; max-height:80vh; overflow-y:auto;">
             <h2 style="margin-bottom:1.5rem;"> 发布通知</h2>
@@ -95,9 +123,10 @@
             </form>
         </div>
     </div>
+    {% endif %}
 
     <footer class="footer">
-        <p>&copy; 2026 社团管理系统。All rights reserved.</p>
+        <p>&copy; 2026 南阳师范社团管理系统。All rights reserved.</p>
     </footer>
 </body>
 </html>

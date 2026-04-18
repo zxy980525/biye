@@ -3,14 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>登录 - 社团管理系统</title>
+    <title>登录 - 南阳师范社团管理系统</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .login-header {
+            text-align: center;
+        }
+        .login-header img {
+            height: 64px;
+            width: 64px;
+            margin-bottom: 1rem;
+        }
+    </style>
 </head>
 <body>
     <div class="login-container">
         <div class="login-card">
             <div class="login-header">
-                <h1> 社团管理系统</h1>
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="南阳师范学院">
+                <h1> 南阳师范社团管理系统</h1>
                 <p>欢迎回来，请登录您的账户</p>
             </div>
 
@@ -35,7 +46,7 @@
             </form>
 
             <div class="text-center mt-3">
-                <p style="color: #666; font-size: 0.9rem;">默认管理员账户：admin / admin123</p>
+                <!-- <p style="color: #666; font-size: 0.9rem;">默认管理员账户：admin / admin123</p> -->
                 <p style="color: #666; font-size: 0.9rem;">还没有账户？ <a href="{{ url_for('register') }}">立即注册</a></p>
                 <p style="color: #666; font-size: 0.9rem;">忘记密码？ <a href="{{ url_for('forgot_password') }}">找回密码</a></p>
             </div>
